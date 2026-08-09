@@ -1,0 +1,194 @@
+GUIA - COMO IMPLEMENTAR Y PROBAR KAFKA EN EL SIMULADOR DE PASAJES
+===================================================================
+
+Este documento es solo una guia de referencia. No implementa nada por si
+mismo: describe los pasos para que vos los apliques cuando quieras avanzar.
+
+-------------------------------------------------------------------------
+1. REQUISITOS PREVIOS: TENER UN BROKER DE KAFKA CORRIENDO
+-------------------------------------------------------------------------
+
+Los 3 servicios ya estan configurados para conectarse a:
+    localhost:9092
+
+Opciones para levantar un broker local (elegis una, no las tres):
+
+  a) Kafka en modo KRaft (sin Zookeeper) - descarga binaria de Apache Kafka
+     - Descargar Kafka desde https://kafka.apache.org/downloads
+     - Generar un cluster id y formatear el storage (una sola vez):
+         kafka-storage.sh random-uuid
+         kafka-storage.sh format -t <uuid> -c config/kraft/server.properties
+     - Levantar el broker:
+         kafka-server-start.sh config/kraft/server.properties
+     - En Windows se usan los mismos scripts con extension .bat dentro de
+       bin/windows/
+
+  b) Kafka clasico con Zookeeper (mismo paquete de Apache Kafka)
+     - Levantar Zookeeper:
+         zookeeper-server-start.sh config/zookeeper.properties
+     - Levantar el broker:
+         kafka-server-start.sh config/server.properties
+
+  c) Docker (lo descartamos al principio del proyecto, pero queda como
+     opcion futura si en algun momento se vuelve mas comodo)
+
+  Verificacion rapida de que el broker esta arriba:
+     kafka-topics.sh --bootstrap-server localhost:9092 --list
+
+  Si ese comando responde (aunque devuelva una lista vacia) el broker esta
+  funcionando.
+
+-------------------------------------------------------------------------
+2. QUE YA ESTA PREPARADO EN EL CODIGO (para tener el mapa mental)
+-------------------------------------------------------------------------
+
+Cada uno de los 3 servicios ya tiene:
+
+  - Dependencia spring-kafka en el pom.xml
+  - application.yml con bootstrap-servers: localhost:9092, serializer
+    JSON para el producer y deserializer JSON para el consumer
+  - Un KafkaTemplate autoconfigurado por Spring Boot (no hace falta
+    escribir configuracion adicional para el producer)
+
+Topicos ya definidos y su flujo:
+
+  pasajeros.eventos          -> lo publica pasajeros-service
+                                 (nadie lo consume todavia)
+
+  tramos.solicitudes-viaje   -> lo publica pasajeros-service
+                                 lo consume tramos-service
+                                 (SolicitudViajeListener, solo hace log)
+
+  tramos.eventos             -> lo publica tramos-service
+                                 lo consume pasajeros-service
+                                 (TramoEventListener, solo hace log)
+
+  colectivos.viajes.eventos  -> lo publica colectivos-service
+                                 (nadie lo consume todavia)
+
+Es decir: la "tuberia" ya esta armada. Lo que falta es:
+  1) comprobar que los mensajes viajan de verdad por Kafka
+  2) reemplazar los logs de los listeners por logica real (eso es la
+     logica de negocio, y es un paso posterior a este)
+
+-------------------------------------------------------------------------
+3. COMO PLANTEAR UN CASO BASICO DE PRUEBA (SMOKE TEST END TO END)
+-------------------------------------------------------------------------
+
+Objetivo: confirmar que un mensaje publicado por un servicio efectivamente
+llega a otro servicio via Kafka, sin tocar logica de negocio.
+
+Paso a paso:
+
+  1. Levantar el broker de Kafka (ver seccion 1) y dejarlo corriendo.
+
+  2. Levantar los 3 servicios de dominio (no hace falta el gateway para
+     esta prueba, pero no molesta si tambien lo levantas):
+        cd colectivos-service  && mvn spring-boot:run
+        cd pasajeros-service   && mvn spring-boot:run
+        cd tramos-service      && mvn spring-boot:run
+
+     Cada uno, al arrancar, crea (si no existe) el/los topicos que usa
+     porque el broker por defecto tiene auto.create.topics.enable=true.
+
+  3. Mirar la consola de tramos-service y de pasajeros-service: ahi es
+     donde vas a ver los logs de los listeners.
+
+  4. Disparar el caso de prueba: crear un pasajero via HTTP.
+        POST http://localhost:8082/api/pasajeros
+        Content-Type: application/json
+
+        {
+          "ciudadOrigenId": 1,
+          "ciudadDestinoId": 2
+        }
+
+     Esto internamente hace dos cosas (ya implementadas en
+     PasajeroController):
+        - guarda el pasajero en pasajeros-service/data/pasajeros.json
+        - publica un evento en pasajeros.eventos
+        - publica una solicitud de viaje en tramos.solicitudes-viaje
+
+  5. Resultado esperado:
+        - En la consola de tramos-service deberia aparecer un log como:
+             "Solicitud de viaje recibida: SolicitudViajeEvent(...)"
+          (lo emite SolicitudViajeListener)
+
+     Si aparece ese log, la comunicacion entre pasajeros-service y
+     tramos-service via Kafka esta funcionando de punta a punta.
+
+  6. Probar el camino inverso: crear un tramo en tramos-service.
+        POST http://localhost:8083/api/tramos
+        Content-Type: application/json
+
+        {
+          "pasajeroId": 1,
+          "ciudadOrigenId": 1,
+          "ciudadDestinoId": 2,
+          "orden": 1
+        }
+
+     Esto publica un evento en tramos.eventos (TramoEventProducer).
+
+  7. Resultado esperado:
+        - En la consola de pasajeros-service deberia aparecer:
+             "Evento de tramo recibido: TramoEvent(...)"
+          (lo emite TramoEventListener)
+
+  Si los pasos 5 y 7 muestran los logs esperados, el circuito de Kafka
+  entre los 3 servicios funciona correctamente y ya se puede empezar a
+  construir logica de negocio sobre esa base con confianza.
+
+-------------------------------------------------------------------------
+4. FORMA ALTERNATIVA DE VERIFICAR, SIN LEVANTAR LOS SERVICIOS SPRING
+-------------------------------------------------------------------------
+
+Si queres verificar el broker de Kafka en si mismo (sin depender de que
+el codigo Java este bien), se puede usar la consola de Kafka:
+
+  Terminal 1 (consumidor manual del topico de solicitudes):
+      kafka-console-consumer.sh --bootstrap-server localhost:9092 \
+          --topic tramos.solicitudes-viaje --from-beginning
+
+  Terminal 2 (productor manual):
+      kafka-console-producer.sh --bootstrap-server localhost:9092 \
+          --topic tramos.solicitudes-viaje
+      > {"pasajeroId":1,"ciudadOrigenId":1,"ciudadDestinoId":2}
+
+  Si el mensaje aparece en la Terminal 1, el broker funciona
+  correctamente de forma independiente a Spring Boot. Esto es util para
+  descartar si un problema es del broker o del codigo del servicio.
+
+-------------------------------------------------------------------------
+5. PROBLEMAS COMUNES (TROUBLESHOOTING)
+-------------------------------------------------------------------------
+
+  - "Connection to node -1 could not be established" / timeout:
+      El broker no esta corriendo o no esta escuchando en localhost:9092.
+
+  - El productor no tira error pero el consumidor nunca recibe nada:
+      Revisar que el nombre del topico sea EXACTAMENTE igual en el
+      producer y en el @KafkaListener (son los valores de
+      app.kafka.topics.* en cada application.yml).
+
+  - Error de deserializacion (ClassNotFoundException / no trusted
+    packages):
+      Revisar spring.json.trusted.packages en application.yml: tiene que
+      incluir el paquete del evento que se esta recibiendo
+      (com.transporte.<servicio>.messaging.event).
+
+  - Los servicios no encuentran los archivos data/*.json:
+      Hay que ejecutar mvn spring-boot:run desde la carpeta raiz de cada
+      servicio (ahi es donde esta la carpeta data/), no desde otra
+      ubicacion.
+
+-------------------------------------------------------------------------
+6. UNA VEZ CONFIRMADO QUE KAFKA FUNCIONA
+-------------------------------------------------------------------------
+
+Recien ahi tiene sentido empezar con la logica de negocio, en este orden
+sugerido (ver conversacion previa):
+  1) colectivos-service (datos base: ciudades, lineas, recorridos)
+  2) pasajeros-service (generacion automatica y estados)
+  3) tramos-service (resolucion de rutas, consumiendo lo que ya generan
+     los otros dos)

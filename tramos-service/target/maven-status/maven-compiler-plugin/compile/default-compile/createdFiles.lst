@@ -1,0 +1,13 @@
+com\transporte\tramos\repository\ConexionRepository.class
+com\transporte\tramos\TramosServiceApplication.class
+com\transporte\tramos\controller\TramoController.class
+com\transporte\tramos\messaging\TramoEventProducer.class
+com\transporte\tramos\repository\JsonRepository.class
+com\transporte\tramos\messaging\event\SolicitudViajeEvent.class
+com\transporte\tramos\repository\TramoRepository.class
+com\transporte\tramos\model\Tramo.class
+com\transporte\tramos\messaging\event\TramoEvent.class
+com\transporte\tramos\model\EstadoTramo.class
+com\transporte\tramos\model\Conexion.class
+com\transporte\tramos\messaging\SolicitudViajeListener.class
+com\transporte\tramos\controller\ConexionController.class

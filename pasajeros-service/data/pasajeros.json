@@ -1,0 +1,13 @@
+[ {
+  "id" : 1,
+  "ciudadOrigenId" : 1,
+  "ciudadDestinoId" : 2,
+  "estado" : "ESPERANDO",
+  "fechaCreacion" : [ 2026, 8, 8, 15, 35, 4, 356288200 ]
+}, {
+  "id" : 2,
+  "ciudadOrigenId" : 5,
+  "ciudadDestinoId" : 9,
+  "estado" : "ESPERANDO",
+  "fechaCreacion" : [ 2026, 8, 8, 15, 43, 55, 764196300 ]
+} ]

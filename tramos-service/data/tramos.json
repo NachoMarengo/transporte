@@ -1,0 +1,8 @@
+[ {
+  "id" : 1,
+  "pasajeroId" : 2,
+  "ciudadOrigenId" : 5,
+  "ciudadDestinoId" : 9,
+  "orden" : 1,
+  "estado" : "PENDIENTE"
+} ]

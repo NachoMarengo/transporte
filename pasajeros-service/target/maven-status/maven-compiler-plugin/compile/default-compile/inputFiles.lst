@@ -1,0 +1,11 @@
+C:\Proyectos\transporte\pasajeros-service\src\main\java\com\transporte\pasajeros\controller\PasajeroController.java
+C:\Proyectos\transporte\pasajeros-service\src\main\java\com\transporte\pasajeros\messaging\event\PasajeroEvent.java
+C:\Proyectos\transporte\pasajeros-service\src\main\java\com\transporte\pasajeros\messaging\event\SolicitudViajeEvent.java
+C:\Proyectos\transporte\pasajeros-service\src\main\java\com\transporte\pasajeros\messaging\event\TramoEvent.java
+C:\Proyectos\transporte\pasajeros-service\src\main\java\com\transporte\pasajeros\messaging\PasajeroEventProducer.java
+C:\Proyectos\transporte\pasajeros-service\src\main\java\com\transporte\pasajeros\messaging\TramoEventListener.java
+C:\Proyectos\transporte\pasajeros-service\src\main\java\com\transporte\pasajeros\model\EstadoPasajero.java
+C:\Proyectos\transporte\pasajeros-service\src\main\java\com\transporte\pasajeros\model\Pasajero.java
+C:\Proyectos\transporte\pasajeros-service\src\main\java\com\transporte\pasajeros\PasajerosServiceApplication.java
+C:\Proyectos\transporte\pasajeros-service\src\main\java\com\transporte\pasajeros\repository\JsonRepository.java
+C:\Proyectos\transporte\pasajeros-service\src\main\java\com\transporte\pasajeros\repository\PasajeroRepository.java

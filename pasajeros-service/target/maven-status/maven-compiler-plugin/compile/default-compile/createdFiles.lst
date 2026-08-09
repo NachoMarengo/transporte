@@ -1,0 +1,11 @@
+com\transporte\pasajeros\PasajerosServiceApplication.class
+com\transporte\pasajeros\model\EstadoPasajero.class
+com\transporte\pasajeros\messaging\PasajeroEventProducer.class
+com\transporte\pasajeros\messaging\event\SolicitudViajeEvent.class
+com\transporte\pasajeros\messaging\event\TramoEvent.class
+com\transporte\pasajeros\messaging\TramoEventListener.class
+com\transporte\pasajeros\model\Pasajero.class
+com\transporte\pasajeros\controller\PasajeroController.class
+com\transporte\pasajeros\repository\JsonRepository.class
+com\transporte\pasajeros\messaging\event\PasajeroEvent.class
+com\transporte\pasajeros\repository\PasajeroRepository.class
